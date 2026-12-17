@@ -24,3 +24,15 @@ describe('Array paths', function () {
 	check('combines traversal and positions', {'groups.items.0': 'a'},
 		[{groups: [{items: []}, {items: ['a']}]}], [{groups: [{items: ['b','a']}]}], ['native3']);
 });
+
+describe('$elemMatch', function () {
+	check('requires one element to meet both bounds', {scores: {$elemMatch: {$gte: 80, $lt: 85}}},
+		[{scores: [82, 90]}, {scores: [80]}],
+		[{scores: [75, 88]}, {scores: [85]}, {scores: 82}, {scores: []}, {}]);
+	check('keeps document conditions together', {rows: {$elemMatch: {x: 1, y: {$gt: 2}}}},
+		[{rows: [null, {x: 1, y: 3}]}], [{rows: [{x: 1}, {y: 3}]}, {rows: {x: 1, y: 3}}]);
+	check('handles nested fields', {'a.tags': {$elemMatch: {$eq: false}}},
+		[{a: {tags: [false]}}], [{a: {tags: [true]}}, {}]);
+	check('supports nested element predicates', {rows: {$elemMatch: {tags: {$elemMatch: {$eq: 0}}}}},
+		[{rows: [{tags: [0]}]}], [{rows: [{tags: [1]}]}]);
+});
