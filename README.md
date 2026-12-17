@@ -113,6 +113,26 @@ To enable nested arrays in individual queries for fields that do not use indexes
 
 	coll.find({'arr.num':10},{"_tiar.arr.num":0})
 
+### Array queries
+
+With `searchInArray` enabled, a numeric segment selects one array position.
+Other segments search across elements. For example, `"info.0.ok"` tests the
+first entry, while `"info.ok"` can match any entry.
+
+Use `$elemMatch` when one element must satisfy all conditions. The first
+query below matches `[82, 90]` but rejects `[75, 88]`. The second requires
+both fields on the same line item.
+
+    coll.find({scores: {$elemMatch: {$gte: 80, $lt: 85}}})
+    coll.find({items: {$elemMatch: {code: "A", qty: {$gt: 2}}}})
+
+An `$in` list can include regular expressions and literal values. Patterns
+are tested only against strings. A plain equality index cannot establish
+a regex match or prove that several conditions hold on the same element,
+so these predicates are evaluated against the documents.
+
+    coll.find({name: {$in: [/^admin/i, "guest"]}})
+
 ####  new Db(path, options)
 
 The only required parameter is the database path. It should be a valid path to an empty folder or a folder that already contains collection files.

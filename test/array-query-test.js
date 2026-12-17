@@ -1,5 +1,6 @@
 var assert = require('assert');
-var finder = require('../lib/finder')();
+var Db = require('../lib/main')({memStore: true}).Db;
+var finder = new Db('array-query-test', {}).Finder;
 
 function check(name, query, yes, no, modes) {
 	(modes || ['native', 'native3']).forEach(function (mode) {
@@ -35,4 +36,20 @@ describe('$elemMatch', function () {
 		[{a: {tags: [false]}}], [{a: {tags: [true]}}, {}]);
 	check('supports nested element predicates', {rows: {$elemMatch: {tags: {$elemMatch: {$eq: 0}}}}},
 		[{rows: [{tags: [0]}]}], [{rows: [{tags: [1]}]}]);
+});
+
+describe('$in with regular expressions', function () {
+	check('mixes literals and patterns', {name: {$in: [/^admin$/i, 'guest']}},
+		[{name: 'Admin'}, {name: 'guest'}], [{name: 'administrator'}, {}, {name: 'Guest'}]);
+	check('preserves escapes and flags', {name: {$in: [/^a\/b\.c$/gi]}},
+		[{name: 'a/b.c'}, {name: 'A/B.C'}], [{name: 'a/bxc'}]);
+	check('does not stringify non-strings', {name: {$in: [/^(42|null|undefined)$/]}},
+		[{name: '42'}], [{name: 42}, {name: null}, {}]);
+	check('matches array elements', {tags: {$in: [/^red/i, 'blue']}},
+		[{tags: ['green', 'Red']}, {tags: ['blue']}], [{tags: ['green']}, {tags: []}], ['native3']);
+	check('matches nothing for an empty list', {name: {$in: []}}, [], [{name: 'a'}, {}]);
+	it('keeps exact lookups but skips the equality index for patterns', function () {
+		assert.strictEqual(finder.matcher({name: {$in: ['guest']}})._ex('name'), 1);
+		assert.strictEqual(finder.matcher({name: {$in: ['guest', /admin/]}})._ex('name'), 0);
+	});
 });
