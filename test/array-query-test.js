@@ -1,0 +1,26 @@
+var assert = require('assert');
+var finder = require('../lib/finder')();
+
+function check(name, query, yes, no, modes) {
+	(modes || ['native', 'native3']).forEach(function (mode) {
+		it(name + ' (' + mode + ')', function () {
+			var tree = finder.matcher(query);
+			var match = new Function('obj', 'return ' + tree[mode]());
+			yes.forEach(function (doc) { assert.strictEqual(match(doc), true); });
+			no.forEach(function (doc) { assert.strictEqual(match(doc), false); });
+		});
+	});
+}
+
+describe('Array paths', function () {
+	var first = { info: [{ ok: true }] };
+	var later = { info: [{ ok: false }, { ok: true }] };
+	check('selects a position', {'info.0.ok': true}, [first], [later, {info: []}]);
+	check('compares a numeric position', {'dim.1': {$gt: 25}},
+		[{dim: [14, 30]}], [{dim: [30, 14]}, {dim: [30]}]);
+	check('continues past missing and false values', {'info.ok': true},
+		[first, later, {info: [null, {}, {ok: true}]}], [{info: []}], ['native3']);
+	check('retains zero', {'info.n': 0}, [{info: [{n: 0}]}], [{info: [{}]}], ['native3']);
+	check('combines traversal and positions', {'groups.items.0': 'a'},
+		[{groups: [{items: []}, {items: ['a']}]}], [{groups: [{items: ['b','a']}]}], ['native3']);
+});

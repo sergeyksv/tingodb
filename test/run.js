@@ -49,6 +49,7 @@ var files = [
 	"update-test.js"
 ];
 var tingo = [
+	'array-query-test.js',
 	'compact-test.js',
 	'integrity-test.js',
 	'apicompat-test.js'
